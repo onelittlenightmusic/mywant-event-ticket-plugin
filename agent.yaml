@@ -1,0 +1,104 @@
+agent:
+  metadata:
+    name: event_ticket_agent
+    capability: event_ticket
+    type: monitor
+  script:
+    path: ./main.py
+    timeout_seconds: 60
+  state_updates:
+    - name: sale_state
+      type: string
+      label: current
+      persistent: true
+      onFetchData: "sale_state"
+    - name: sale_state_text
+      type: string
+      label: current
+      persistent: true
+      onFetchData: "sale_state_text"
+    - name: opens_at
+      type: string
+      label: current
+      persistent: true
+      onFetchData: "opens_at"
+    - name: seconds_to_open
+      type: int
+      label: current
+      persistent: true
+      onFetchData: "seconds_to_open"
+    - name: poll_seconds
+      type: int
+      label: current
+      persistent: false
+      onFetchData: "poll_seconds"
+    - name: event_id
+      type: string
+      label: current
+      persistent: true
+      onFetchData: "event_id"
+    - name: event_name
+      type: string
+      label: current
+      persistent: true
+      onFetchData: "event_name"
+    - name: venue
+      type: string
+      label: current
+      persistent: true
+      onFetchData: "venue"
+    - name: city
+      type: string
+      label: current
+      persistent: true
+      onFetchData: "city"
+    - name: starts_at
+      type: string
+      label: current
+      persistent: true
+      onFetchData: "starts_at"
+    - name: local_date
+      type: string
+      label: current
+      persistent: true
+      onFetchData: "local_date"
+    - name: local_time
+      type: string
+      label: current
+      persistent: true
+      onFetchData: "local_time"
+    - name: price_min
+      type: int
+      label: current
+      persistent: true
+      onFetchData: "price_min"
+    - name: price_max
+      type: int
+      label: current
+      persistent: true
+      onFetchData: "price_max"
+    - name: currency
+      type: string
+      label: current
+      persistent: true
+      onFetchData: "currency"
+    - name: ticket_url
+      type: string
+      label: current
+      persistent: true
+      onFetchData: "ticket_url"
+    - name: image_url
+      type: string
+      label: current
+      persistent: true
+      onFetchData: "image_url"
+    - name: summary
+      type: string
+      label: current
+      persistent: true
+      onFetchData: "summary"
+    - name: error
+      type: string
+      label: current
+      persistent: true
+      onFetchData: "error"

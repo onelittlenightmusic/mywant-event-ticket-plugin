@@ -1,0 +1,341 @@
+wantType:
+  metadata:
+    name: event_ticket
+    title: Event Ticket Watched
+    description: |
+      Watches a named event's ticket sale on Ticketmaster and hands over the
+      moment it opens. It never buys: sign-in and payment stay with you, and
+      whether you actually secured a ticket is answered by you, not guessed.
+      Calls python3 ~/.mywant/custom-types/mywant-event-ticket-plugin/main.py '<json>'.
+    version: '1.0'
+    category: event
+    pattern: independent
+    labels:
+      # A memo value here is the催し itself — the thing every other want in the
+      # kata points at.
+      seed-param: event
+      riffable: source
+      category-icon: Ticket
+      category-bg-light: "linear-gradient(160deg, #ddd6fe 0%, #f5f3ff 100%)"
+      category-bg-dark: "linear-gradient(160deg, #5b21b6 0%, #2e1065 100%)"
+
+  finalResultField: summary
+
+  parameters:
+    - name: event
+      description: Name of the event to watch (the memo value everything else joins on)
+      type: string
+      subType: event
+      required: true
+      example: Tokyo Jazz Festival
+
+    - name: event_id
+      description: |
+        Ticketmaster event id. Leave empty and the first upcoming match for
+        `event` is used; the id is then kept in state so later checks go direct.
+      type: string
+      required: false
+      default: ""
+      example: K8vZ917Gku7
+
+    - name: country
+      description: ISO country code used when searching by name (e.g. JP, US)
+      type: string
+      required: false
+      default: ""
+      example: JP
+
+    - name: keyword
+      description: Search term, when it has to differ from the event's memo name
+      type: string
+      required: false
+      default: ""
+
+  state:
+    # ── MRS 配管 ─────────────────────────────────────────────────
+    - name: skill_path
+      description: Path to the MRS skill script (set by onInitialize)
+      type: string
+      label: current
+      persistent: false
+      initialValue: ""
+
+    - name: skill_required_params
+      description: Space-separated params that must be non-empty before the skill runs
+      type: string
+      label: current
+      persistent: false
+      initialValue: ""
+
+    - name: skill_json_arg_template
+      description: Template for skill_json_arg, rebuilt from spec.params each tick
+      type: string
+      label: current
+      persistent: false
+      initialValue: ""
+
+    - name: skill_json_arg
+      description: Single JSON string argument passed as sys.argv[1] to the skill
+      type: string
+      label: current
+      persistent: false
+      initialValue: ""
+
+    - name: mrs_raw_output
+      description: Raw JSON output from the MRS skill (source for fetchFrom fields)
+      type: object
+      label: current
+      persistent: false
+      initialValue: null
+
+    # ── 受付の段階 ────────────────────────────────────────────────
+    - name: sale_state
+      description: |
+        announced (発売前) | presale (先行受付中) | on_sale (発売中) |
+        closed (受付終了) | canceled | postponed | rescheduled | unknown.
+        Discovery API reports no inventory, so "残りわずか" and "完売" are
+        deliberately absent — the card never claims what the source cannot say.
+      type: string
+      label: current
+      persistent: true
+      exposable: true
+      initialValue: "unknown"
+      fetchFrom: mrs_raw_output
+      onFetchData: "sale_state"
+
+    - name: sale_state_text
+      description: The same step in Japanese, for the card
+      type: string
+      label: current
+      persistent: true
+      initialValue: ""
+      fetchFrom: mrs_raw_output
+      onFetchData: "sale_state_text"
+
+    - name: opens_at
+      description: When the next sale (presale or public) opens, ISO 8601
+      type: string
+      label: current
+      persistent: true
+      exposable: true
+      initialValue: ""
+      fetchFrom: mrs_raw_output
+      onFetchData: "opens_at"
+
+    - name: seconds_to_open
+      description: Seconds until that opening (0 when already open or unknown)
+      type: int
+      label: current
+      persistent: true
+      initialValue: 0
+      fetchFrom: mrs_raw_output
+      onFetchData: "seconds_to_open"
+
+    - name: poll_seconds
+      description: |
+        How long until the next check. The skill tightens this as the opening
+        approaches (1h → 5m → 15s), so the watch is cheap until it matters.
+      type: int
+      label: current
+      persistent: false
+      initialValue: 3600
+      fetchFrom: mrs_raw_output
+      onFetchData: "poll_seconds"
+
+    # ── 催しそのもの（他の want に流す） ──────────────────────────
+    - name: event_id
+      description: Ticketmaster event id, kept once resolved
+      type: string
+      label: current
+      persistent: true
+      initialValue: ""
+      fetchFrom: mrs_raw_output
+      onFetchData: "event_id"
+
+    - name: event_name
+      description: Event name as Ticketmaster spells it
+      type: string
+      label: current
+      persistent: true
+      exposable: true
+      initialValue: ""
+      fetchFrom: mrs_raw_output
+      onFetchData: "event_name"
+
+    # venue / city / starts_at are exposable on purpose: they are what a route
+    # want and a forecast want need to be about the same 催し.
+    - name: venue
+      description: Venue name — riff this into a route's destination
+      type: string
+      subType: place
+      label: current
+      persistent: true
+      exposable: true
+      initialValue: ""
+      fetchFrom: mrs_raw_output
+      onFetchData: "venue"
+
+    - name: city
+      description: Venue city — riff this into a forecast's target
+      type: string
+      subType: city
+      label: current
+      persistent: true
+      exposable: true
+      initialValue: ""
+      fetchFrom: mrs_raw_output
+      onFetchData: "city"
+
+    - name: starts_at
+      description: When the event itself starts, ISO 8601
+      type: string
+      label: current
+      persistent: true
+      exposable: true
+      initialValue: ""
+      fetchFrom: mrs_raw_output
+      onFetchData: "starts_at"
+
+    - name: local_date
+      description: Local start date (YYYY-MM-DD)
+      type: string
+      subType: date
+      label: current
+      persistent: true
+      exposable: true
+      initialValue: ""
+      fetchFrom: mrs_raw_output
+      onFetchData: "local_date"
+
+    - name: local_time
+      description: Local start time (HH:MM:SS)
+      type: string
+      subType: time
+      label: current
+      persistent: true
+      exposable: true
+      initialValue: ""
+      fetchFrom: mrs_raw_output
+      onFetchData: "local_time"
+
+    - name: price_min
+      description: Lowest advertised price — the hook a budget want reads
+      type: int
+      label: current
+      persistent: true
+      exposable: true
+      initialValue: 0
+      fetchFrom: mrs_raw_output
+      onFetchData: "price_min"
+
+    - name: price_max
+      description: Highest advertised price
+      type: int
+      label: current
+      persistent: true
+      initialValue: 0
+      fetchFrom: mrs_raw_output
+      onFetchData: "price_max"
+
+    - name: currency
+      description: Currency of the price range
+      type: string
+      label: current
+      persistent: true
+      initialValue: ""
+      fetchFrom: mrs_raw_output
+      onFetchData: "currency"
+
+    - name: ticket_url
+      description: The page to open when the sale is live — this is what the want hands over
+      type: string
+      subType: url
+      label: current
+      persistent: true
+      exposable: true
+      initialValue: ""
+      fetchFrom: mrs_raw_output
+      onFetchData: "ticket_url"
+
+    - name: image_url
+      description: Event image, used as the card's backdrop
+      type: string
+      subType: url
+      label: current
+      persistent: true
+      initialValue: ""
+      fetchFrom: mrs_raw_output
+      onFetchData: "image_url"
+
+    # ── 人が答えるところ ──────────────────────────────────────────
+    - name: secured
+      description: |
+        Whether you actually got a ticket. The watch cannot know this — it is
+        set by your reaction on the card, and it is the only thing that
+        finishes the want.
+      type: bool
+      label: current
+      persistent: true
+      exposable: true
+      initialValue: false
+
+    - name: summary
+      description: "One line: the step, the countdown, the venue and the date"
+      type: string
+      label: current
+      persistent: true
+      initialValue: ""
+      fetchFrom: mrs_raw_output
+      onFetchData: "summary"
+
+    - name: error
+      description: Error message, or "公演が中止されました" when the event is canceled
+      type: string
+      label: current
+      persistent: true
+      initialValue: ""
+      fetchFrom: mrs_raw_output
+      onFetchData: "error"
+
+  # 極まるのは「押さえた」時だけ。見張りが正しく働いても、逃したら極まらない。
+  finalizeWhen:
+    achieved:
+      field: secured
+      operator: "=="
+      value: true
+    failed:
+      field: error
+      operator: "!="
+      value: ""
+
+  onInitialize:
+    current:
+      skill_path: "~/.mywant/custom-types/mywant-event-ticket-plugin/main.py"
+      skill_required_params: "event"
+      skill_json_arg_template: '{"event":"%{event}","event_id":"%{event_id}","country":"%{country}","keyword":"%{keyword}"}'
+
+  requires:
+    - monitor_mrs_agent
+
+  examples:
+    - name: Watch by name
+      description: Find the next matching event and watch its sale
+      want:
+        metadata:
+          name: watch_tokyo_jazz
+          type: event_ticket
+        spec:
+          params:
+            event: Tokyo Jazz Festival
+            country: JP
+
+    - name: Watch a known event
+      description: Watch a specific Ticketmaster event id
+      want:
+        metadata:
+          name: watch_by_id
+          type: event_ticket
+        spec:
+          params:
+            event: Radiohead
+            event_id: K8vZ917Gku7
