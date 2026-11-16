@@ -11,6 +11,7 @@ wantType:
     category: event
     pattern: independent
     labels:
+      aliases: "ticket,チケット"
       # A memo value here is the催し itself — the thing every other want in the
       # kata points at.
       seed-param: event
