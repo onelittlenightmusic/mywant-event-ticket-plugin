@@ -295,6 +295,35 @@ def build_view(event, args, now):
     }
 
 
+# 発売の何秒前に「まもなく発売」(timing opens_soon) を言うか。見張りは
+# 数秒〜数分ごとに走るので、その中で残りがこれを切った最初の回に言う。
+OPENS_SOON_SECONDS = 5 * 60
+
+
+def memo():
+    """前回の自分が残したメモ（_memo）。SDK の current() から（共有の
+    プラグインサービスでも単独の起動でも）。SDK が無ければ環境変数から。"""
+    try:
+        from mywant import current
+        return dict(current().memo or {})
+    except Exception:
+        try:
+            return json.loads(os.environ.get("MYWANT_WANT_MEMO") or "{}") or {}
+        except ValueError:
+            return {}
+
+
+def opens_soon(view, told):
+    """発売が近いと言うか。返り値は (今言うか, 言い終えた発売の時刻)。
+    同じ発売（opens_at）には一度だけ。見張りがその時に見て、まだ発売前
+    （残りがある）と確かめた上で言う。"""
+    opens_at = view.get("opens_at") or ""
+    left = view.get("seconds_to_open") or 0
+    if opens_at and 0 < left <= OPENS_SOON_SECONDS and told != opens_at:
+        return True, opens_at
+    return False, told
+
+
 def main():
     args = parse_args(sys.argv[1:])
     now = datetime.datetime.now(datetime.timezone.utc)
@@ -309,6 +338,10 @@ def main():
         report_progress(60, f"Found {event.get('name', '')}")
 
     view = build_view(event, args, now)
+    say, told = opens_soon(view, memo().get("opens_soon_told") or "")
+    if say:
+        emit({"_timing": "opens_soon"})
+    emit({"_memo": {"opens_soon_told": told}})
     report_progress(100, view["summary"])
     emit(view)
 

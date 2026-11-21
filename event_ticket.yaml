@@ -22,6 +22,27 @@ wantType:
 
   finalResultField: summary
 
+  # When it tells of its answer — the watch answers every few seconds, and
+  # its summary counts down ("あと3時間"), so not every answer is news (the
+  # standard timing "answer" turned off). sale_changed: the sale moved to
+  # another step (発売前 → 発売中, 中止 …). opens_soon: five minutes before a
+  # sale opens, said by main.py on the first check that finds it that close
+  # and still to open, once a sale (kept in its memo).
+  timings:
+    - name: answer
+      description: 新しい結果が出たとき（残り時間の更新ごとには知らせない）
+      murmur: false
+      notify: false
+    - name: sale_changed
+      description: 販売の状態が変わったとき（発売開始・受付終了・中止など）
+      onChange: sale_state
+      murmur: true
+      notify: true
+    - name: opens_soon
+      description: 発売の5分前（まだ発売前なのを確かめてから）
+      murmur: true
+      notify: true
+
   parameters:
     - name: event
       description: Name of the event to watch (the memo value everything else joins on)
