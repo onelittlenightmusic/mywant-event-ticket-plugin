@@ -35,11 +35,13 @@ wantType:
       notify: false
     - name: sale_changed
       description: 販売の状態が変わったとき（発売開始・受付終了・中止など）
+      icon: ticket
       onChange: sale_state
       murmur: true
       notify: true
     - name: opens_soon
       description: 発売の5分前（まだ発売前なのを確かめてから）
+      icon: alarm-clock
       murmur: true
       notify: true
 
