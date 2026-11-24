@@ -50,6 +50,7 @@ wantType:
 
   parameters:
     - name: event
+      context: interest.subject
       description: Name of the event to watch (the memo value everything else joins on)
       type: string
       subType: event
