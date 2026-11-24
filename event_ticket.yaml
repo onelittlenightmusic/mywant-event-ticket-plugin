@@ -11,6 +11,9 @@ wantType:
     category: event
     pattern: independent
     labels:
+      # What the robot reads a request against, when it asks Laya which want
+      # it is: the type in a few words of its own (laya-option).
+      laya-option: "イベントのチケット発売を見張る"
       aliases: "ticket,チケット"
       # A memo value here is the催し itself — the thing every other want in the
       # kata points at.
@@ -368,3 +371,14 @@ wantType:
           params:
             event: Radiohead
             event_id: K8vZ917Gku7
+
+  # How a want of this type is asked for, in words, and what it is made with
+  # (want-spec asks): what reads requests (the robot, Laya) learns from these
+  # and is tested on them. A parameter left out is one the request does not say.
+  asks:
+    - say: "Tokyo Jazz Festivalのチケット"
+      variants: ["Tokyo Jazz Festivalのチケット発売を見張って", "Tokyo Jazz Festivalのチケットが出たら教えて", "Tokyo Jazz Festivalのチケットを取りたい"]
+      params: {"event": "Tokyo Jazz Festival"}
+    - say: "フジロックのチケット発売を見張って"
+      variants: ["フジロックのチケット", "フジロックのチケットが発売されたら知らせて", "フジロックのチケット販売を見張る"]
+      params: {"event": "フジロック"}
